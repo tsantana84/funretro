@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PresenceBar } from "@/components/presence-bar";
 import { Timer } from "@/components/timer";
+import { AISummaryPanel } from "@/components/ai-summary-panel";
+import { ActionItemsPanel } from "@/components/action-items-panel";
 import { Share2 } from "lucide-react";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -44,6 +46,8 @@ export function BoardHeader() {
 
       <div className="flex items-center gap-3">
         <PresenceBar />
+        <AISummaryPanel />
+        <ActionItemsPanel />
         <Button variant="ghost" size="icon" onClick={copyLink}>
           <Share2 className="h-4 w-4" />
         </Button>
