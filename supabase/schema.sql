@@ -1,6 +1,3 @@
--- Enable UUID extension
-create extension if not exists "uuid-ossp";
-
 -- Board status enum
 create type board_status as enum ('draft', 'collecting', 'voting', 'discussing', 'closed');
 
@@ -9,7 +6,7 @@ create type action_item_status as enum ('open', 'in_progress', 'done');
 
 -- Boards
 create table boards (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   slug text unique not null,
   title text not null,
   created_at timestamptz default now(),
@@ -20,7 +17,7 @@ create table boards (
 
 -- Columns
 create table columns (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   board_id uuid not null references boards(id) on delete cascade,
   title text not null,
   color text not null default '#6366f1',
@@ -31,7 +28,7 @@ create table columns (
 
 -- Cards
 create table cards (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   column_id uuid not null references columns(id) on delete cascade,
   board_id uuid not null references boards(id) on delete cascade,
   author_name text not null,
@@ -45,7 +42,7 @@ create table cards (
 
 -- Votes
 create table votes (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   card_id uuid not null references cards(id) on delete cascade,
   session_id text not null,
   created_at timestamptz default now(),
@@ -54,7 +51,7 @@ create table votes (
 
 -- Action items
 create table action_items (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   board_id uuid not null references boards(id) on delete cascade,
   card_id uuid references cards(id) on delete set null,
   text text not null,
@@ -67,7 +64,7 @@ create table action_items (
 
 -- Board templates
 create table board_templates (
-  id uuid primary key default uuid_generate_v4(),
+  id uuid primary key default gen_random_uuid(),
   name text not null,
   columns jsonb not null default '[]'::jsonb,
   is_built_in boolean not null default false
