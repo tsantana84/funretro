@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { createClient } from "@/lib/supabase/server";
 
-const anthropic = new Anthropic();
+function getOpenAI() {
+  return new OpenAI();
+}
 
 export async function POST(req: NextRequest) {
   const { boardId } = await req.json();
@@ -22,10 +24,14 @@ export async function POST(req: NextRequest) {
 
   const cardList = cards.map((c) => `ID:${c.id} — "${c.text}"`).join("\n");
 
-  const message = await anthropic.messages.create({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 1024,
+  const completion = await getOpenAI().chat.completions.create({
+    model: "gpt-4o",
+    response_format: { type: "json_object" },
     messages: [
+      {
+        role: "system",
+        content: "You group retrospective cards by similar themes and return structured JSON.",
+      },
       {
         role: "user",
         content: `Group these retrospective cards by similar themes. Cards that express the same idea or concern should be in the same cluster.
@@ -48,12 +54,10 @@ Only group cards that are genuinely similar. Cards with unique topics should be 
     ],
   });
 
-  const responseText =
-    message.content[0].type === "text" ? message.content[0].text : "";
+  const responseText = completion.choices[0].message.content ?? "";
 
   try {
-    const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-    const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+    const parsed = JSON.parse(responseText);
 
     if (parsed?.clusters) {
       for (const cluster of parsed.clusters) {

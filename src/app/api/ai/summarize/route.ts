@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { createClient } from "@/lib/supabase/server";
 
-const anthropic = new Anthropic();
+function getOpenAI() {
+  return new OpenAI();
+}
 
 export async function POST(req: NextRequest) {
   const { boardId } = await req.json();
@@ -42,13 +44,17 @@ export async function POST(req: NextRequest) {
     })
     .join("\n\n");
 
-  const message = await anthropic.messages.create({
-    model: "claude-sonnet-4-20250514",
-    max_tokens: 1024,
+  const completion = await getOpenAI().chat.completions.create({
+    model: "gpt-4o",
+    response_format: { type: "json_object" },
     messages: [
       {
+        role: "system",
+        content: "You analyze team retrospective boards and return structured JSON.",
+      },
+      {
         role: "user",
-        content: `You are analyzing a team retrospective board titled "${board.title}".
+        content: `Analyze this retrospective board titled "${board.title}".
 
 Here are the columns and cards:
 
@@ -69,12 +75,10 @@ Respond in JSON format:
     ],
   });
 
-  const responseText =
-    message.content[0].type === "text" ? message.content[0].text : "";
+  const responseText = completion.choices[0].message.content ?? "";
 
   try {
-    const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-    const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+    const parsed = JSON.parse(responseText);
     return NextResponse.json(parsed);
   } catch {
     return NextResponse.json({ raw: responseText });
