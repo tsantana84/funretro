@@ -1,0 +1,264 @@
+"use client";
+
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { getSessionId, getDisplayName, getAvatar, setDisplayName, setAvatar } from "@/lib/session";
+import type { Board, ColumnWithCards, CardWithVotes, ActionItem, BoardSettings } from "@/lib/types/database";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+
+interface Participant {
+  sessionId: string;
+  name: string;
+  avatar: string;
+}
+
+interface BoardContextType {
+  board: Board;
+  columns: ColumnWithCards[];
+  actionItems: ActionItem[];
+  participants: Participant[];
+  sessionId: string;
+  displayName: string | null;
+  avatar: string | null;
+  isFacilitator: boolean;
+  joinBoard: (name: string, avatar: string) => void;
+  addCard: (columnId: string, text: string) => Promise<void>;
+  updateCard: (cardId: string, text: string) => Promise<void>;
+  deleteCard: (cardId: string) => Promise<void>;
+  toggleVote: (cardId: string) => Promise<void>;
+  updateBoardSettings: (settings: Partial<BoardSettings>) => Promise<void>;
+  updateBoardStatus: (status: Board["status"]) => Promise<void>;
+  addActionItem: (text: string, cardId?: string) => Promise<void>;
+  updateActionItem: (id: string, updates: Partial<ActionItem>) => Promise<void>;
+  deleteActionItem: (id: string) => Promise<void>;
+  refreshBoard: () => Promise<void>;
+}
+
+const BoardContext = createContext<BoardContextType | null>(null);
+
+export function useBoardContext() {
+  const ctx = useContext(BoardContext);
+  if (!ctx) throw new Error("useBoardContext must be used within BoardProvider");
+  return ctx;
+}
+
+interface BoardProviderProps {
+  initialBoard: Board;
+  initialColumns: ColumnWithCards[];
+  initialActionItems: ActionItem[];
+  facilitatorToken: string | null;
+  children: ReactNode;
+}
+
+export function BoardProvider({
+  initialBoard,
+  initialColumns,
+  initialActionItems,
+  facilitatorToken,
+  children,
+}: BoardProviderProps) {
+  const [board, setBoard] = useState<Board>(initialBoard);
+  const [columns, setColumns] = useState<ColumnWithCards[]>(initialColumns);
+  const [actionItems, setActionItems] = useState<ActionItem[]>(initialActionItems);
+  const [participants, setParticipants] = useState<Participant[]>([]);
+  const [displayName, setDisplayNameState] = useState<string | null>(null);
+  const [avatarState, setAvatarState] = useState<string | null>(null);
+
+  const sessionId = typeof window !== "undefined" ? getSessionId() : "";
+  const isFacilitator = facilitatorToken === board.facilitator_token;
+  const supabase = createClient();
+
+  useEffect(() => {
+    setDisplayNameState(getDisplayName());
+    setAvatarState(getAvatar());
+  }, []);
+
+  const joinBoard = useCallback((name: string, chosenAvatar: string) => {
+    setDisplayName(name);
+    setAvatar(chosenAvatar);
+    setDisplayNameState(name);
+    setAvatarState(chosenAvatar);
+  }, []);
+
+  const refreshBoard = useCallback(async () => {
+    const [{ data: cols }, { data: cardsData }, { data: votesData }, { data: items }] = await Promise.all([
+      supabase.from("columns").select("*").eq("board_id", board.id).order("sort_order"),
+      supabase.from("cards").select("*").eq("board_id", board.id).order("sort_order"),
+      supabase.from("votes").select("*"),
+      supabase.from("action_items").select("*").eq("board_id", board.id).order("created_at"),
+    ]);
+
+    if (cols && cardsData) {
+      const cards = cardsData;
+      const votes = votesData ?? [];
+
+      const columnsWithCards: ColumnWithCards[] = cols.map((col) => ({
+        ...col,
+        cards: cards
+          .filter((c: CardWithVotes) => c.column_id === col.id)
+          .map((c: CardWithVotes) => ({
+            ...c,
+            votes: votes.filter((v: { card_id: string }) => v.card_id === c.id).length,
+            hasVoted: votes.some((v: { card_id: string; session_id: string }) => v.card_id === c.id && v.session_id === sessionId),
+          })),
+      }));
+
+      setColumns(columnsWithCards);
+    }
+
+    if (items) setActionItems(items);
+  }, [board.id, sessionId, supabase]);
+
+  // Subscribe to realtime changes
+  useEffect(() => {
+    if (!displayName) return;
+
+    const channel: RealtimeChannel = supabase
+      .channel(`board:${board.id}`, {
+        config: { presence: { key: sessionId } },
+      })
+      .on("presence", { event: "sync" }, () => {
+        const presenceState = channel.presenceState();
+        const people: Participant[] = [];
+        for (const [, presences] of Object.entries(presenceState)) {
+          for (const p of presences as unknown as Participant[]) {
+            people.push({ sessionId: p.sessionId, name: p.name, avatar: p.avatar });
+          }
+        }
+        setParticipants(people);
+      })
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "cards", filter: `board_id=eq.${board.id}` },
+        () => { refreshBoard(); }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "votes" },
+        () => { refreshBoard(); }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "boards", filter: `id=eq.${board.id}` },
+        (payload) => {
+          if (payload.new) setBoard(payload.new as Board);
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "action_items", filter: `board_id=eq.${board.id}` },
+        () => { refreshBoard(); }
+      )
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await channel.track({
+            sessionId,
+            name: displayName,
+            avatar: avatarState,
+          });
+        }
+      });
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board.id, displayName, avatarState, sessionId]);
+
+  const addCard = async (columnId: string, text: string) => {
+    if (!displayName || !avatarState) return;
+    await supabase.from("cards").insert({
+      column_id: columnId,
+      board_id: board.id,
+      author_name: displayName,
+      author_session_id: sessionId,
+      author_avatar: avatarState,
+      text: text.trim(),
+      sort_order: columns.find((c) => c.id === columnId)?.cards.length ?? 0,
+    });
+  };
+
+  const updateCard = async (cardId: string, text: string) => {
+    await supabase.from("cards").update({ text: text.trim() }).eq("id", cardId);
+  };
+
+  const deleteCard = async (cardId: string) => {
+    await supabase.from("cards").delete().eq("id", cardId);
+  };
+
+  const toggleVote = async (cardId: string) => {
+    const existing = columns
+      .flatMap((c) => c.cards)
+      .find((c) => c.id === cardId);
+
+    if (existing?.hasVoted) {
+      await supabase.from("votes").delete().eq("card_id", cardId).eq("session_id", sessionId);
+    } else {
+      const totalVotes = columns
+        .flatMap((c) => c.cards)
+        .filter((c) => c.hasVoted).length;
+
+      if (totalVotes >= (board.settings.maxVotesPerPerson ?? 5)) return;
+
+      await supabase.from("votes").insert({
+        card_id: cardId,
+        session_id: sessionId,
+      });
+    }
+  };
+
+  const updateBoardSettings = async (settings: Partial<BoardSettings>) => {
+    if (!isFacilitator) return;
+    const newSettings = { ...board.settings, ...settings };
+    await supabase.from("boards").update({ settings: newSettings }).eq("id", board.id);
+  };
+
+  const updateBoardStatus = async (status: Board["status"]) => {
+    if (!isFacilitator) return;
+    await supabase.from("boards").update({ status }).eq("id", board.id);
+  };
+
+  const addActionItem = async (text: string, cardId?: string) => {
+    await supabase.from("action_items").insert({
+      board_id: board.id,
+      card_id: cardId ?? null,
+      text: text.trim(),
+    });
+  };
+
+  const updateActionItem = async (id: string, updates: Partial<ActionItem>) => {
+    await supabase.from("action_items").update(updates).eq("id", id);
+  };
+
+  const deleteActionItem = async (id: string) => {
+    await supabase.from("action_items").delete().eq("id", id);
+  };
+
+  return (
+    <BoardContext.Provider
+      value={{
+        board,
+        columns,
+        actionItems,
+        participants,
+        sessionId,
+        displayName,
+        avatar: avatarState,
+        isFacilitator,
+        joinBoard,
+        addCard,
+        updateCard,
+        deleteCard,
+        toggleVote,
+        updateBoardSettings,
+        updateBoardStatus,
+        addActionItem,
+        updateActionItem,
+        deleteActionItem,
+        refreshBoard,
+      }}
+    >
+      {children}
+    </BoardContext.Provider>
+  );
+}
