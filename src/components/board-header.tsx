@@ -3,11 +3,18 @@
 import { useBoardContext } from "@/components/board-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { PresenceBar } from "@/components/presence-bar";
 import { Timer } from "@/components/timer";
 import { AISummaryPanel } from "@/components/ai-summary-panel";
 import { ActionItemsPanel } from "@/components/action-items-panel";
-import { Share2 } from "lucide-react";
+import { Share2, Download } from "lucide-react";
+import { exportAsMarkdown, exportAsJson, downloadFile } from "@/lib/export";
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -26,10 +33,22 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function BoardHeader() {
-  const { board } = useBoardContext();
+  const { board, columns, actionItems } = useBoardContext();
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.origin + `/board/${board.slug}`);
+  };
+
+  const handleExportMarkdown = () => {
+    const md = exportAsMarkdown(board, columns, actionItems);
+    const filename = `${board.slug}-retro.md`;
+    downloadFile(md, filename, "text/markdown");
+  };
+
+  const handleExportJson = () => {
+    const json = exportAsJson(board, columns, actionItems);
+    const filename = `${board.slug}-retro.json`;
+    downloadFile(json, filename, "application/json");
   };
 
   return (
@@ -48,6 +67,21 @@ export function BoardHeader() {
         <PresenceBar />
         <AISummaryPanel />
         <ActionItemsPanel />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <Download className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleExportMarkdown}>
+              Export as Markdown
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleExportJson}>
+              Export as JSON
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button variant="ghost" size="icon" onClick={copyLink}>
           <Share2 className="h-4 w-4" />
         </Button>
