@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getSessionId, getDisplayName, getAvatar, setDisplayName, setAvatar } from "@/lib/session";
 import type { Board, ColumnWithCards, CardWithVotes, ActionItem, BoardSettings } from "@/lib/types/database";
 import type { RealtimeChannel } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
 interface Participant {
   sessionId: string;
@@ -167,71 +168,120 @@ export function BoardProvider({
 
   const addCard = async (columnId: string, text: string) => {
     if (!displayName || !avatarState) return;
-    await supabase.from("cards").insert({
-      column_id: columnId,
-      board_id: board.id,
-      author_name: displayName,
-      author_session_id: sessionId,
-      author_avatar: avatarState,
-      text: text.trim(),
-      sort_order: columns.find((c) => c.id === columnId)?.cards.length ?? 0,
-    });
+    try {
+      const { error } = await supabase.from("cards").insert({
+        column_id: columnId,
+        board_id: board.id,
+        author_name: displayName,
+        author_session_id: sessionId,
+        author_avatar: avatarState,
+        text: text.trim(),
+        sort_order: columns.find((c) => c.id === columnId)?.cards.length ?? 0,
+      });
+      if (error) throw error;
+      toast.success("Card added");
+    } catch {
+      toast.error("Failed to add card");
+    }
   };
 
   const updateCard = async (cardId: string, text: string) => {
-    await supabase.from("cards").update({ text: text.trim() }).eq("id", cardId);
+    try {
+      const { error } = await supabase.from("cards").update({ text: text.trim() }).eq("id", cardId);
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to update card");
+    }
   };
 
   const deleteCard = async (cardId: string) => {
-    await supabase.from("cards").delete().eq("id", cardId);
+    try {
+      const { error } = await supabase.from("cards").delete().eq("id", cardId);
+      if (error) throw error;
+      toast.success("Card deleted");
+    } catch {
+      toast.error("Failed to delete card");
+    }
   };
 
   const toggleVote = async (cardId: string) => {
-    const existing = columns
-      .flatMap((c) => c.cards)
-      .find((c) => c.id === cardId);
-
-    if (existing?.hasVoted) {
-      await supabase.from("votes").delete().eq("card_id", cardId).eq("session_id", sessionId);
-    } else {
-      const totalVotes = columns
+    try {
+      const existing = columns
         .flatMap((c) => c.cards)
-        .filter((c) => c.hasVoted).length;
+        .find((c) => c.id === cardId);
 
-      if (totalVotes >= (board.settings.maxVotesPerPerson ?? 5)) return;
+      if (existing?.hasVoted) {
+        const { error } = await supabase.from("votes").delete().eq("card_id", cardId).eq("session_id", sessionId);
+        if (error) throw error;
+      } else {
+        const totalVotes = columns
+          .flatMap((c) => c.cards)
+          .filter((c) => c.hasVoted).length;
 
-      await supabase.from("votes").insert({
-        card_id: cardId,
-        session_id: sessionId,
-      });
+        if (totalVotes >= (board.settings.maxVotesPerPerson ?? 5)) return;
+
+        const { error } = await supabase.from("votes").insert({
+          card_id: cardId,
+          session_id: sessionId,
+        });
+        if (error) throw error;
+      }
+    } catch {
+      toast.error("Failed to toggle vote");
     }
   };
 
   const updateBoardSettings = async (settings: Partial<BoardSettings>) => {
     if (!isFacilitator) return;
-    const newSettings = { ...board.settings, ...settings };
-    await supabase.from("boards").update({ settings: newSettings }).eq("id", board.id);
+    try {
+      const newSettings = { ...board.settings, ...settings };
+      const { error } = await supabase.from("boards").update({ settings: newSettings }).eq("id", board.id);
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to update board settings");
+    }
   };
 
   const updateBoardStatus = async (status: Board["status"]) => {
     if (!isFacilitator) return;
-    await supabase.from("boards").update({ status }).eq("id", board.id);
+    try {
+      const { error } = await supabase.from("boards").update({ status }).eq("id", board.id);
+      if (error) throw error;
+      toast.success(`Moved to ${status} phase`);
+    } catch {
+      toast.error("Failed to update board status");
+    }
   };
 
   const addActionItem = async (text: string, cardId?: string) => {
-    await supabase.from("action_items").insert({
-      board_id: board.id,
-      card_id: cardId ?? null,
-      text: text.trim(),
-    });
+    try {
+      const { error } = await supabase.from("action_items").insert({
+        board_id: board.id,
+        card_id: cardId ?? null,
+        text: text.trim(),
+      });
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to add action item");
+    }
   };
 
   const updateActionItem = async (id: string, updates: Partial<ActionItem>) => {
-    await supabase.from("action_items").update(updates).eq("id", id);
+    try {
+      const { error } = await supabase.from("action_items").update(updates).eq("id", id);
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to update action item");
+    }
   };
 
   const deleteActionItem = async (id: string) => {
-    await supabase.from("action_items").delete().eq("id", id);
+    try {
+      const { error } = await supabase.from("action_items").delete().eq("id", id);
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to delete action item");
+    }
   };
 
   return (
