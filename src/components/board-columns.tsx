@@ -103,8 +103,8 @@ export function BoardColumns() {
         prev.map((col) => (col.id === sourceCol.id ? { ...col, cards } : col))
       );
 
-      // Persist in background — realtime will confirm
-      Promise.all(
+      // Persist — optimistic update already applied above so no UI wait
+      await Promise.all(
         cards.map((card, i) =>
           supabase.from("cards").update({ sort_order: i }).eq("id", card.id)
         )
@@ -123,8 +123,8 @@ export function BoardColumns() {
         })
       );
 
-      // Persist in background — realtime will confirm
-      supabase
+      // Persist — optimistic update already applied above so no UI wait
+      await supabase
         .from("cards")
         .update({ column_id: targetCol.id, sort_order: targetCol.cards.length })
         .eq("id", activeId);
