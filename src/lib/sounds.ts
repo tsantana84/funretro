@@ -156,6 +156,7 @@ export function playDragDrop() {
   noiseGain.gain.setValueAtTime(0.3, ctx.currentTime);
   noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
   noise.start(ctx.currentTime);
+  noise.stop(ctx.currentTime + 0.04);
 }
 
 // Phase change — 3-note ascending chime (C5, E5, G5)
