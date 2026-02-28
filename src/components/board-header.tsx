@@ -13,8 +13,9 @@ import { PresenceBar } from "@/components/presence-bar";
 import { Timer } from "@/components/timer";
 import { AISummaryPanel } from "@/components/ai-summary-panel";
 import { ActionItemsPanel } from "@/components/action-items-panel";
-import { Share2, Download } from "lucide-react";
+import { Share2, Download, Volume2, VolumeX } from "lucide-react";
 import { exportAsMarkdown, exportAsJson, downloadFile } from "@/lib/export";
+import { useSoundEnabled } from "@/lib/sounds";
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -34,6 +35,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function BoardHeader() {
   const { board, columns, actionItems } = useBoardContext();
+  const [soundEnabled, toggleSound] = useSoundEnabled();
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.origin + `/board/${board.slug}`);
@@ -67,6 +69,9 @@ export function BoardHeader() {
         <PresenceBar />
         <AISummaryPanel />
         <ActionItemsPanel />
+        <Button variant="ghost" size="icon" onClick={toggleSound} title={soundEnabled ? "Mute sounds" : "Unmute sounds"}>
+          {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon">
