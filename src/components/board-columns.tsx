@@ -141,8 +141,20 @@ export function BoardColumns() {
         )
       );
     } else {
-      const movedCard = { ...sourceCol.cards.find((c) => c.id === activeId)!, column_id: targetCol.id };
+      const originalCard = sourceCol.cards.find((c) => c.id === activeId)!;
+      const movedCard = { ...originalCard, column_id: targetCol.id, cluster_id: null };
       const newSourceCards = sourceCol.cards.filter((c) => c.id !== activeId);
+
+      // If removing this card leaves a solo card in the old cluster, ungroup it
+      const orphanIds: string[] = [];
+      if (originalCard.cluster_id) {
+        const remaining = newSourceCards.filter((c) => c.cluster_id === originalCard.cluster_id);
+        if (remaining.length === 1) {
+          remaining[0].cluster_id = null;
+          orphanIds.push(remaining[0].id);
+        }
+      }
+
       const newTargetCards = [...targetCol.cards, movedCard];
 
       // Optimistic update — move card immediately in UI
@@ -157,8 +169,16 @@ export function BoardColumns() {
       // Persist — optimistic update already applied above so no UI wait
       await supabase
         .from("cards")
-        .update({ column_id: targetCol.id, sort_order: targetCol.cards.length })
+        .update({ column_id: targetCol.id, sort_order: targetCol.cards.length, cluster_id: null })
         .eq("id", activeId);
+
+      // Clear orphaned solo clusters
+      if (orphanIds.length > 0) {
+        await supabase
+          .from("cards")
+          .update({ cluster_id: null })
+          .in("id", orphanIds);
+      }
     }
   };
 
