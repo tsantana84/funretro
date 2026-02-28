@@ -6,6 +6,13 @@ import { getSessionId, getDisplayName, getAvatar, setDisplayName, setAvatar } fr
 import type { Board, ColumnWithCards, CardWithVotes, ActionItem, BoardSettings } from "@/lib/types/database";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import {
+  playCardAdded,
+  playCardDeleted,
+  playVoteCast,
+  playVoteRemoved,
+  playPhaseChange,
+} from "@/lib/sounds";
 
 interface Participant {
   sessionId: string;
@@ -181,6 +188,7 @@ export function BoardProvider({
       });
       if (error) throw error;
       toast.success("Card added");
+      playCardAdded();
     } catch {
       toast.error("Failed to add card");
     }
@@ -200,6 +208,7 @@ export function BoardProvider({
       const { error } = await supabase.from("cards").delete().eq("id", cardId);
       if (error) throw error;
       toast.success("Card deleted");
+      playCardDeleted();
     } catch {
       toast.error("Failed to delete card");
     }
@@ -214,6 +223,7 @@ export function BoardProvider({
       if (existing?.hasVoted) {
         const { error } = await supabase.from("votes").delete().eq("card_id", cardId).eq("session_id", sessionId);
         if (error) throw error;
+        playVoteRemoved();
       } else {
         const totalVotes = columns
           .flatMap((c) => c.cards)
@@ -226,6 +236,7 @@ export function BoardProvider({
           session_id: sessionId,
         });
         if (error) throw error;
+        playVoteCast();
       }
     } catch {
       toast.error("Failed to toggle vote");
@@ -249,6 +260,7 @@ export function BoardProvider({
       const { error } = await supabase.from("boards").update({ status }).eq("id", board.id);
       if (error) throw error;
       toast.success(`Moved to ${status} phase`);
+      playPhaseChange();
     } catch {
       toast.error("Failed to update board status");
     }
