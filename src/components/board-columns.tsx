@@ -123,6 +123,7 @@ export function BoardColumns() {
       collisionDetection={closestCorners}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onDragCancel={() => setActiveCard(null)}
     >
       <div className="flex gap-4 p-4 h-full overflow-x-auto touch-pan-x">
         {columns.map((column) => {
