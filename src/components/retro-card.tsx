@@ -3,36 +3,31 @@
 import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ThumbsUp, Pencil, Trash2, Check, X } from "lucide-react";
 import { useBoardContext } from "@/components/board-provider";
 import type { CardWithVotes } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
+import { getUserColor, getCardRotation } from "@/lib/card-style";
 
 interface RetroCardProps {
   card: CardWithVotes;
+  isDragOverlay?: boolean;
 }
 
-export function RetroCard({ card }: RetroCardProps) {
-  const { board, sessionId, toggleVote, updateCard, deleteCard } = useBoardContext();
+export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
+  const { board, sessionId, toggleVote, updateCard, deleteCard } =
+    useBoardContext();
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(card.text);
 
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: card.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
+    useSortable({ id: card.id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.5 : 1,
   };
 
   const isOwner = card.author_session_id === sessionId;
@@ -40,92 +35,126 @@ export function RetroCard({ card }: RetroCardProps) {
   const isAnonymous = board.settings.anonymous;
   const canVote = board.status === "voting" && !board.settings.votingLocked;
 
+  const bgColor = getUserColor(card.author_session_id);
+  const rotation = isDragging || isDragOverlay ? 0 : getCardRotation(card.id);
+
   const handleSave = async () => {
     if (!editText.trim()) return;
     await updateCard(card.id, editText);
     setIsEditing(false);
   };
 
-  const handleDelete = async () => {
-    await deleteCard(card.id);
-  };
-
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <Card
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      className={cn(isDragging && "opacity-0")}
+    >
+      <div
         className={cn(
-          "group transition-all animate-card-enter",
+          "sticky-note group",
           isBlurred && "blur-sm hover:blur-none",
-          isDragging && "shadow-lg"
+          isDragOverlay && "sticky-note-dragging"
         )}
+        style={{
+          backgroundColor: bgColor,
+          transform: `rotate(${rotation}deg)`,
+          transition: isDragOverlay
+            ? "none"
+            : "transform 0.2s ease, box-shadow 0.2s ease",
+        }}
       >
-        <CardContent className="p-3">
-          {!isAnonymous && (
-            <div className="flex items-center gap-1.5 mb-2 text-xs text-muted-foreground">
-              <span className="text-sm">{card.author_avatar}</span>
-              <span>{card.author_name}</span>
-            </div>
-          )}
-
-          {isEditing ? (
-            <div className="space-y-2">
-              <Textarea
-                value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                className="min-h-[60px] text-sm"
-                autoFocus
-              />
-              <div className="flex gap-1 justify-end">
-                <Button size="sm" variant="ghost" onClick={() => setIsEditing(false)}>
-                  <X className="h-3 w-3" />
-                </Button>
-                <Button size="sm" onClick={handleSave}>
-                  <Check className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm whitespace-pre-wrap">{card.text}</p>
-          )}
-
-          <div className="flex items-center justify-between mt-2 pt-2 border-t">
-            <Button
-              variant={card.hasVoted ? "default" : "ghost"}
-              size="sm"
-              className="h-7 gap-1 text-xs"
-              onClick={() => toggleVote(card.id)}
-              disabled={!canVote && !card.hasVoted}
-            >
-              <ThumbsUp className="h-3 w-3" />
-              {card.votes > 0 && card.votes}
-            </Button>
-
-            {isOwner && !isEditing && (
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 w-7 p-0"
-                  onClick={() => {
-                    setEditText(card.text);
-                    setIsEditing(true);
-                  }}
-                >
-                  <Pencil className="h-3 w-3" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 w-7 p-0 text-destructive"
-                  onClick={handleDelete}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </div>
+        {/* Adhesive strip — NOT a drag handle */}
+        <div className="sticky-note-strip" style={{ backgroundColor: bgColor }}>
+          <div className="flex items-center gap-1.5 px-3 py-1.5">
+            <span className="text-sm">{card.author_avatar}</span>
+            {!isAnonymous && (
+              <span className="text-xs font-medium text-gray-700 truncate">
+                {card.author_name}
+              </span>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        {/* Card body — drag handle */}
+        <div
+          className="px-3 pt-2 pb-1 cursor-grab active:cursor-grabbing"
+          {...listeners}
+        >
+          {isEditing ? (
+            <Textarea
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              className="min-h-[60px] text-sm bg-transparent border-gray-400/60 resize-none focus-visible:ring-0"
+              autoFocus
+            />
+          ) : (
+            <p className="text-sm text-gray-900 whitespace-pre-wrap min-h-[40px] leading-relaxed select-none">
+              {card.text}
+            </p>
+          )}
+        </div>
+
+        {/* Footer — NOT a drag handle */}
+        <div className="flex items-center justify-between px-3 pb-2 pt-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-7 gap-1 text-xs rounded-full",
+              card.hasVoted
+                ? "bg-gray-800/20 text-gray-800 hover:bg-gray-800/30"
+                : "text-gray-600 hover:bg-gray-800/10"
+            )}
+            onClick={() => toggleVote(card.id)}
+            disabled={!canVote && !card.hasVoted}
+          >
+            <ThumbsUp className="h-3 w-3" />
+            {card.votes > 0 && card.votes}
+          </Button>
+
+          {isOwner && !isEditing && (
+            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 text-gray-600 hover:text-gray-900 hover:bg-gray-800/10"
+                onClick={() => {
+                  setEditText(card.text);
+                  setIsEditing(true);
+                }}
+              >
+                <Pencil className="h-3 w-3" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-500/10"
+                onClick={() => deleteCard(card.id)}
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+
+          {isOwner && isEditing && (
+            <div className="flex gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 w-7 p-0"
+                onClick={() => setIsEditing(false)}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+              <Button size="sm" className="h-7 px-2" onClick={handleSave}>
+                <Check className="h-3 w-3" />
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
