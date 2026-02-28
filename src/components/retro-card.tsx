@@ -68,12 +68,10 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
         {/* Adhesive strip — NOT a drag handle */}
         <div className="sticky-note-strip" style={{ backgroundColor: bgColor }}>
           <div className="flex items-center gap-1.5 px-3 py-1.5">
-            <span className="text-sm">{card.author_avatar}</span>
-            {!isAnonymous && (
-              <span className="text-xs font-medium text-gray-700 truncate">
-                {card.author_name}
-              </span>
-            )}
+            <span className="text-sm">{isAnonymous ? "🙈" : card.author_avatar}</span>
+            <span className={`text-xs font-medium truncate ${isAnonymous ? "text-gray-500" : "text-gray-700"}`}>
+              {isAnonymous ? "Anonymous" : card.author_name}
+            </span>
           </div>
         </div>
 
