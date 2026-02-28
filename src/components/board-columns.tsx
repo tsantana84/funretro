@@ -4,23 +4,48 @@ import {
   DndContext,
   closestCorners,
   type DragEndEvent,
+  type DragStartEvent,
   PointerSensor,
   useSensor,
   useSensors,
+  DragOverlay,
+  useDroppable,
 } from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { useState } from "react";
 import { useBoardContext } from "@/components/board-provider";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { RetroCard } from "@/components/retro-card";
 import { AddCardForm } from "@/components/add-card-form";
 import { createClient } from "@/lib/supabase/client";
+import type { ColumnWithCards, CardWithVotes } from "@/lib/types/database";
+
+function DroppableColumn({
+  column,
+  children,
+}: {
+  column: ColumnWithCards;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: column.id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex-1 rounded-lg transition-colors duration-150 ${
+        isOver ? "bg-black/5 dark:bg-white/5" : ""
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function BoardColumns() {
   const { columns, board, refreshBoard } = useBoardContext();
   const supabase = createClient();
+  const [activeCard, setActiveCard] = useState<CardWithVotes | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -37,22 +62,27 @@ export function BoardColumns() {
     return col.cards;
   };
 
+  const handleDragStart = (event: DragStartEvent) => {
+    const card = columns
+      .flatMap((c) => c.cards)
+      .find((c) => c.id === event.active.id);
+    setActiveCard(card ?? null);
+  };
+
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
+    setActiveCard(null);
     if (!over || active.id === over.id) return;
 
     const activeId = active.id as string;
     const overId = over.id as string;
 
-    // Find which columns the cards belong to
     const sourceCol = columns.find((c) =>
       c.cards.some((card) => card.id === activeId)
     );
     let targetCol = columns.find((c) =>
       c.cards.some((card) => card.id === overId)
     );
-
-    // If over is a column ID (not a card), handle dropping on empty column
     if (!targetCol) {
       targetCol = columns.find((c) => c.id === overId);
     }
@@ -60,7 +90,6 @@ export function BoardColumns() {
     if (!sourceCol || !targetCol) return;
 
     if (sourceCol.id === targetCol.id) {
-      // Reorder within same column
       const cards = [...sourceCol.cards];
       const oldIndex = cards.findIndex((c) => c.id === activeId);
       const newIndex = cards.findIndex((c) => c.id === overId);
@@ -69,7 +98,6 @@ export function BoardColumns() {
       const [moved] = cards.splice(oldIndex, 1);
       cards.splice(newIndex, 0, moved);
 
-      // Update sort orders
       for (let i = 0; i < cards.length; i++) {
         await supabase
           .from("cards")
@@ -77,7 +105,6 @@ export function BoardColumns() {
           .eq("id", cards[i].id);
       }
     } else {
-      // Move between columns
       await supabase
         .from("cards")
         .update({
@@ -94,6 +121,7 @@ export function BoardColumns() {
     <DndContext
       sensors={sensors}
       collisionDetection={closestCorners}
+      onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
     >
       <div className="flex gap-4 p-4 h-full overflow-x-auto touch-pan-x">
@@ -106,7 +134,10 @@ export function BoardColumns() {
             >
               <div className="flex items-center gap-2 mb-3 px-1">
                 <span className="text-lg">{column.icon}</span>
-                <h2 className="font-semibold" style={{ color: column.color }}>
+                <h2
+                  className="font-semibold"
+                  style={{ color: column.color }}
+                >
                   {column.title}
                 </h2>
                 <span className="text-xs text-muted-foreground ml-auto">
@@ -114,23 +145,30 @@ export function BoardColumns() {
                 </span>
               </div>
 
-              <ScrollArea className="flex-1">
+              <DroppableColumn column={column}>
                 <SortableContext
                   items={cards.map((c) => c.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  <div className="space-y-2 pr-2">
+                  <div
+                    className="space-y-3 pr-1 overflow-y-auto"
+                    style={{ maxHeight: "calc(100vh - 220px)" }}
+                  >
                     {cards.map((card) => (
                       <RetroCard key={card.id} card={card} />
                     ))}
                     <AddCardForm columnId={column.id} />
                   </div>
                 </SortableContext>
-              </ScrollArea>
+              </DroppableColumn>
             </div>
           );
         })}
       </div>
+
+      <DragOverlay dropAnimation={null}>
+        {activeCard && <RetroCard card={activeCard} isDragOverlay />}
+      </DragOverlay>
     </DndContext>
   );
 }
