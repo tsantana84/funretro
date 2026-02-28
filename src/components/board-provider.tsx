@@ -354,6 +354,9 @@ export function BoardProvider({
     try {
       const { error } = await supabase.from("action_items").update(updates).eq("id", id);
       if (error) throw error;
+      setActionItems((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, ...updates } : item))
+      );
     } catch {
       toast.error("Failed to update action item");
     }

@@ -141,55 +141,30 @@ function ActionItemCard({
           }
         >
           <SelectTrigger className="h-7 w-auto max-w-[160px] gap-1.5 rounded-full border border-border/50 bg-background/60 px-2.5 text-xs shadow-none cursor-pointer">
-            {assigneeData ? (
-              <>
-                <span className="text-sm leading-none">{assigneeData.avatar}</span>
-                <span className="truncate">{assigneeData.name}</span>
-              </>
-            ) : (
-              <>
-                <UserCircle className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-muted-foreground">Assign</span>
-              </>
-            )}
+            <UserCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <SelectValue placeholder="Assign" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="unassigned">
-              <span className="flex items-center gap-1.5">
-                <UserCircle className="h-3.5 w-3.5" />
-                Unassigned
-              </span>
-            </SelectItem>
+            <SelectItem value="unassigned">Unassigned</SelectItem>
             {participants.map((p) => (
               <SelectItem key={p.sessionId} value={p.name}>
-                <span className="flex items-center gap-1.5">
-                  <span className="text-sm">{p.avatar}</span>
-                  {p.name}
-                </span>
+                {p.avatar} {p.name}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
 
-        <label className="relative flex items-center gap-1.5 h-7 rounded-full border border-border/50 bg-background/60 px-2.5 text-xs cursor-pointer hover:border-border transition-colors">
+        <div className="relative flex items-center gap-1.5 h-7 rounded-full border border-border/50 bg-background/60 px-2.5 text-xs hover:border-border transition-colors">
           <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-          <span className={item.due_date ? "text-foreground" : "text-muted-foreground"}>
-            {item.due_date
-              ? new Date(item.due_date + "T00:00:00").toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })
-              : "Date"}
-          </span>
-          <input
+          <Input
             type="date"
             value={item.due_date ?? ""}
             onChange={(e) =>
               onUpdate(item.id, { due_date: e.target.value || null })
             }
-            className="absolute inset-0 opacity-0 cursor-pointer"
+            className="h-auto border-0 p-0 text-xs shadow-none bg-transparent focus-visible:ring-0 cursor-pointer"
           />
-        </label>
+        </div>
       </div>
     </div>
   );
