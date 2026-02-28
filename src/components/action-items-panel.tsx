@@ -23,7 +23,7 @@ import { CheckSquare, Plus, Trash2 } from "lucide-react";
 import type { ActionItemStatus } from "@/lib/types/database";
 
 export function ActionItemsPanel() {
-  const { actionItems, addActionItem, updateActionItem, deleteActionItem } =
+  const { actionItems, addActionItem, updateActionItem, deleteActionItem, participants } =
     useBoardContext();
   const [newText, setNewText] = useState("");
 
@@ -91,14 +91,24 @@ export function ActionItemsPanel() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm">{item.text}</p>
                   <div className="flex items-center gap-2 mt-1">
-                    <Input
-                      placeholder="Assignee"
-                      value={item.assignee}
-                      onChange={(e) =>
-                        updateActionItem(item.id, { assignee: e.target.value })
+                    <Select
+                      value={item.assignee || "unassigned"}
+                      onValueChange={(v) =>
+                        updateActionItem(item.id, { assignee: v === "unassigned" ? "" : v })
                       }
-                      className="h-6 text-xs max-w-[120px]"
-                    />
+                    >
+                      <SelectTrigger className="h-6 text-xs max-w-[130px]">
+                        <SelectValue placeholder="Assign..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unassigned">Unassigned</SelectItem>
+                        {participants.map((p) => (
+                          <SelectItem key={p.sessionId} value={p.name}>
+                            {p.avatar} {p.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <Input
                       type="date"
                       value={item.due_date ?? ""}
@@ -140,9 +150,19 @@ export function ActionItemsPanel() {
 
           {doneItems.length > 0 && (
             <div>
-              <p className="text-xs text-muted-foreground mb-2">
-                Completed ({doneItems.length})
-              </p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs text-muted-foreground">
+                  Completed ({doneItems.length})
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 text-xs text-muted-foreground"
+                  onClick={() => doneItems.forEach((item) => deleteActionItem(item.id))}
+                >
+                  Clear all
+                </Button>
+              </div>
               <div className="space-y-1">
                 {doneItems.map((item) => (
                   <div

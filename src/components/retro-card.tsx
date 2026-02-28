@@ -5,7 +5,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { ThumbsUp, Pencil, Trash2, Check, X } from "lucide-react";
+import { ThumbsUp, Pencil, Trash2, Check, X, ClipboardList } from "lucide-react";
 import { useBoardContext } from "@/components/board-provider";
 import type { CardWithVotes } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ interface RetroCardProps {
 }
 
 export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
-  const { board, sessionId, toggleVote, updateCard, deleteCard } =
+  const { board, sessionId, toggleVote, updateCard, deleteCard, addActionItem } =
     useBoardContext();
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(card.text);
@@ -114,6 +114,18 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
             <ThumbsUp className="h-3 w-3" />
             {card.votes > 0 && (board.status === "discussing" || board.status === "closed") && card.votes}
           </Button>
+
+          {(board.status === "discussing" || board.status === "closed") && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0 text-gray-600 hover:text-gray-900 hover:bg-gray-800/10"
+              onClick={() => addActionItem(card.text, card.id)}
+              title="Create action item"
+            >
+              <ClipboardList className="h-3 w-3" />
+            </Button>
+          )}
 
           {isOwner && !isEditing && board.status !== "closed" && (
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
