@@ -11,9 +11,9 @@ export function BoardView() {
   if (!displayName) return null;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)]">
+    <div className="flex flex-col min-h-[calc(100vh-3.5rem)]">
       <BoardHeader />
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1">
         <BoardColumns />
       </div>
       {isFacilitator && <FacilitatorBar />}
