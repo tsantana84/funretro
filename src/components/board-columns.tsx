@@ -21,6 +21,7 @@ import { RetroCard } from "@/components/retro-card";
 import { AddCardForm } from "@/components/add-card-form";
 import { createClient } from "@/lib/supabase/client";
 import type { ColumnWithCards, CardWithVotes } from "@/lib/types/database";
+import { playDragPickup, playDragDrop } from "@/lib/sounds";
 
 function DroppableColumn({
   column,
@@ -67,6 +68,7 @@ export function BoardColumns() {
       .flatMap((c) => c.cards)
       .find((c) => c.id === event.active.id);
     setActiveCard(card ?? null);
+    if (card) playDragPickup();
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
@@ -74,6 +76,8 @@ export function BoardColumns() {
     setActiveCard(null);
     if (board.status === "closed") return;
     if (!over || active.id === over.id) return;
+
+    playDragDrop();
 
     const activeId = active.id as string;
     const overId = over.id as string;
