@@ -170,7 +170,7 @@ export function BoardColumns() {
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveCard(null)}
     >
-      <div className="flex gap-4 p-4 h-full overflow-x-auto touch-pan-x">
+      <div className="flex gap-4 p-4 min-h-full overflow-x-auto touch-pan-x">
         {columns.map((column) => {
           const cards = sortedCards(column.id);
           return (
@@ -197,8 +197,7 @@ export function BoardColumns() {
                   strategy={verticalListSortingStrategy}
                 >
                   <div
-                    className="space-y-3 pr-1 overflow-y-auto"
-                    style={{ maxHeight: "calc(100vh - 220px)" }}
+                    className="space-y-3 pr-1"
                   >
                     {(board.status === "discussing" || board.status === "collecting")
                       ? (() => {
