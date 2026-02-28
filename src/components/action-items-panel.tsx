@@ -19,16 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CheckSquare, Plus, Trash2, Calendar, User } from "lucide-react";
+import { CheckSquare, Plus, Trash2, Circle, CheckCircle2, Clock } from "lucide-react";
 import type { ActionItem, ActionItemStatus } from "@/lib/types/database";
 
-const STATUS_CONFIG: Record<ActionItemStatus, { label: string; color: string; bg: string }> = {
-  open: { label: "Open", color: "text-yellow-600", bg: "bg-yellow-500" },
-  in_progress: { label: "In Progress", color: "text-blue-600", bg: "bg-blue-500" },
-  done: { label: "Done", color: "text-green-600", bg: "bg-green-500" },
-};
-
-function ActionItemCard({
+function ActionItemRow({
   item,
   participants,
   onUpdate,
@@ -39,71 +33,82 @@ function ActionItemCard({
   onUpdate: (id: string, updates: Partial<ActionItem>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
-  const status = STATUS_CONFIG[item.status];
+  const cycleStatus = () => {
+    const next: Record<ActionItemStatus, ActionItemStatus> = {
+      open: "in_progress",
+      in_progress: "done",
+      done: "open",
+    };
+    onUpdate(item.id, { status: next[item.status] });
+  };
+
+  const StatusIcon = item.status === "done"
+    ? CheckCircle2
+    : item.status === "in_progress"
+      ? Clock
+      : Circle;
+
+  const statusColor = item.status === "done"
+    ? "text-green-500"
+    : item.status === "in_progress"
+      ? "text-blue-500"
+      : "text-muted-foreground/50";
 
   return (
-    <div className="rounded-lg border bg-card p-3 space-y-2.5">
-      {/* Top row: status badge + delete */}
-      <div className="flex items-center justify-between">
-        <Select
-          value={item.status}
-          onValueChange={(v) => onUpdate(item.id, { status: v as ActionItemStatus })}
+    <div className="group">
+      {/* Main row: icon + text */}
+      <div className="flex items-start gap-3 py-2 px-1">
+        <button
+          onClick={cycleStatus}
+          className={`mt-0.5 shrink-0 transition-colors hover:text-primary ${statusColor}`}
+          title={`Status: ${item.status.replace("_", " ")}`}
         >
-          <SelectTrigger className="h-6 w-auto gap-1.5 border-0 px-2 text-xs font-medium shadow-none">
-            <span className={`h-1.5 w-1.5 rounded-full ${status.bg}`} />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="open">Open</SelectItem>
-            <SelectItem value="in_progress">In Progress</SelectItem>
-            <SelectItem value="done">Done</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6 text-muted-foreground hover:text-destructive"
-          onClick={() => onDelete(item.id)}
-        >
-          <Trash2 className="h-3 w-3" />
-        </Button>
-      </div>
+          <StatusIcon className="h-[18px] w-[18px]" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className={`text-sm leading-relaxed ${item.status === "done" ? "line-through text-muted-foreground" : ""}`}>
+            {item.text}
+          </p>
+          {/* Metadata row — always visible but subtle */}
+          <div className="flex items-center gap-3 mt-1.5">
+            <Select
+              value={item.assignee || "unassigned"}
+              onValueChange={(v) =>
+                onUpdate(item.id, { assignee: v === "unassigned" ? "" : v })
+              }
+            >
+              <SelectTrigger className="h-auto w-auto gap-1 border-0 p-0 text-xs text-muted-foreground shadow-none hover:text-foreground focus:ring-0">
+                <span>{item.assignee ? `${participants.find(p => p.name === item.assignee)?.avatar ?? "👤"} ${item.assignee}` : "Unassigned"}</span>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unassigned">Unassigned</SelectItem>
+                {participants.map((p) => (
+                  <SelectItem key={p.sessionId} value={p.name}>
+                    {p.avatar} {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-      {/* Action text */}
-      <p className="text-sm leading-relaxed">{item.text}</p>
+            <label className="relative text-xs text-muted-foreground hover:text-foreground cursor-pointer">
+              <span>{item.due_date ?? "No date"}</span>
+              <input
+                type="date"
+                value={item.due_date ?? ""}
+                onChange={(e) =>
+                  onUpdate(item.id, { due_date: e.target.value || null })
+                }
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+            </label>
 
-      {/* Bottom row: assignee + due date */}
-      <div className="flex items-center gap-2">
-        <Select
-          value={item.assignee || "unassigned"}
-          onValueChange={(v) =>
-            onUpdate(item.id, { assignee: v === "unassigned" ? "" : v })
-          }
-        >
-          <SelectTrigger className="h-7 flex-1 text-xs gap-1.5">
-            <User className="h-3 w-3 text-muted-foreground shrink-0" />
-            <SelectValue placeholder="Assign..." />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="unassigned">Unassigned</SelectItem>
-            {participants.map((p) => (
-              <SelectItem key={p.sessionId} value={p.name}>
-                {p.avatar} {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <div className="relative flex-1">
-          <Calendar className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
-          <Input
-            type="date"
-            value={item.due_date ?? ""}
-            onChange={(e) =>
-              onUpdate(item.id, { due_date: e.target.value || null })
-            }
-            className="h-7 text-xs pl-7"
-          />
+            <button
+              className="ml-auto opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-opacity"
+              onClick={() => onDelete(item.id)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -137,77 +142,82 @@ export function ActionItemsPanel() {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="w-[450px] sm:w-[540px] overflow-y-auto">
+      <SheetContent className="w-[420px] sm:w-[480px] overflow-y-auto">
         <SheetHeader>
-          <SheetTitle>Action Items</SheetTitle>
+          <SheetTitle className="flex items-center gap-2">
+            Action Items
+            {actionItems.length > 0 && (
+              <span className="text-sm font-normal text-muted-foreground">
+                {openItems.length} open
+              </span>
+            )}
+          </SheetTitle>
         </SheetHeader>
 
-        <div className="mt-4 space-y-4">
-          {/* Add new */}
-          <div className="flex gap-2">
+        <div className="mt-6">
+          {/* Add new — clean inline input */}
+          <div className="flex items-center gap-2 mb-6">
+            <div className="shrink-0 text-muted-foreground/30">
+              <Circle className="h-[18px] w-[18px]" />
+            </div>
             <Input
-              placeholder="New action item..."
+              placeholder="Add an action item..."
               value={newText}
               onChange={(e) => setNewText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+              className="border-0 shadow-none px-0 text-sm placeholder:text-muted-foreground/50 focus-visible:ring-0"
             />
-            <Button size="icon" onClick={handleAdd} disabled={!newText.trim()}>
-              <Plus className="h-4 w-4" />
-            </Button>
+            {newText.trim() && (
+              <Button size="sm" variant="ghost" onClick={handleAdd} className="shrink-0 h-7 px-2">
+                <Plus className="h-4 w-4" />
+              </Button>
+            )}
           </div>
 
           {openItems.length === 0 && doneItems.length === 0 && (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              No action items yet. Add one above or generate suggestions with AI.
+            <p className="text-sm text-muted-foreground text-center py-8">
+              No action items yet.
             </p>
           )}
 
           {/* Open items */}
-          <div className="space-y-3">
-            {openItems.map((item) => (
-              <ActionItemCard
-                key={item.id}
-                item={item}
-                participants={participants}
-                onUpdate={updateActionItem}
-                onDelete={deleteActionItem}
-              />
-            ))}
-          </div>
+          {openItems.length > 0 && (
+            <div className="divide-y">
+              {openItems.map((item) => (
+                <ActionItemRow
+                  key={item.id}
+                  item={item}
+                  participants={participants}
+                  onUpdate={updateActionItem}
+                  onDelete={deleteActionItem}
+                />
+              ))}
+            </div>
+          )}
 
           {/* Completed items */}
           {doneItems.length > 0 && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-muted-foreground">
-                  Completed ({doneItems.length})
+            <div className="mt-6 pt-4 border-t">
+              <div className="flex items-center justify-between mb-2 px-1">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  Done ({doneItems.length})
                 </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 text-xs text-muted-foreground"
+                <button
+                  className="text-xs text-muted-foreground hover:text-destructive transition-colors"
                   onClick={() => doneItems.forEach((item) => deleteActionItem(item.id))}
                 >
                   Clear all
-                </Button>
+                </button>
               </div>
-              <div className="space-y-1">
+              <div className="divide-y">
                 {doneItems.map((item) => (
-                  <div
+                  <ActionItemRow
                     key={item.id}
-                    className="flex items-center gap-2 p-2 rounded-lg text-muted-foreground"
-                  >
-                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-green-500" />
-                    <span className="text-sm flex-1 line-through">{item.text}</span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6 shrink-0"
-                      onClick={() => deleteActionItem(item.id)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </div>
+                    item={item}
+                    participants={participants}
+                    onUpdate={updateActionItem}
+                    onDelete={deleteActionItem}
+                  />
                 ))}
               </div>
             </div>
