@@ -14,7 +14,7 @@ import { PresenceBar } from "@/components/presence-bar";
 import { Timer } from "@/components/timer";
 import { AISummaryPanel } from "@/components/ai-summary-panel";
 import { ActionItemsPanel } from "@/components/action-items-panel";
-import { Share2, Download, Volume2, VolumeX, Layers, RotateCcw } from "lucide-react";
+import { Share2, Download, Volume2, VolumeX, Layers, RotateCcw, ThumbsUp } from "lucide-react";
 import { exportAsMarkdown, exportAsJson, downloadFile } from "@/lib/export";
 import { useSoundEnabled } from "@/lib/sounds";
 import { toast } from "sonner";
@@ -34,6 +34,20 @@ const STATUS_COLORS: Record<string, string> = {
   discussing: "bg-purple-500",
   closed: "bg-red-500",
 };
+
+function VotesRemainingBadge() {
+  const { board, columns } = useBoardContext();
+  const totalVotes = columns.flatMap((c) => c.cards).filter((c) => c.hasVoted).length;
+  const maxVotes = board.settings.maxVotesPerPerson ?? 5;
+  const remaining = maxVotes - totalVotes;
+
+  return (
+    <Badge variant="outline" className="gap-1 text-xs">
+      <ThumbsUp className="h-3 w-3" />
+      {remaining}/{maxVotes} votes left
+    </Badge>
+  );
+}
 
 export function BoardHeader() {
   const { board, columns, actionItems, isFacilitator, refreshBoard, resetGroups } = useBoardContext();
@@ -84,6 +98,7 @@ export function BoardHeader() {
       </div>
 
       <Timer />
+      {board.status === "voting" && <VotesRemainingBadge />}
 
       <div className="flex items-center gap-3">
         <PresenceBar />

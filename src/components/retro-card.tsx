@@ -114,7 +114,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
             disabled={!canVote && !card.hasVoted}
           >
             <ThumbsUp className="h-3 w-3" />
-            {card.votes > 0 && card.votes}
+            {card.votes > 0 && (board.status === "discussing" || board.status === "closed") && card.votes}
           </Button>
 
           {isOwner && !isEditing && board.status !== "closed" && (
