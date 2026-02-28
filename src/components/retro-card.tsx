@@ -79,8 +79,11 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
 
         {/* Card body — drag handle */}
         <div
-          className="px-3 pt-2 pb-1 cursor-grab active:cursor-grabbing"
-          {...listeners}
+          className={cn(
+            "px-3 pt-2 pb-1",
+            !isEditing && "cursor-grab active:cursor-grabbing"
+          )}
+          {...(!isEditing ? listeners : {})}
         >
           {isEditing ? (
             <Textarea
