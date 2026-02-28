@@ -33,6 +33,7 @@ interface BoardContextType {
   updateActionItem: (id: string, updates: Partial<ActionItem>) => Promise<void>;
   deleteActionItem: (id: string) => Promise<void>;
   refreshBoard: () => Promise<void>;
+  setColumnsOptimistic: React.Dispatch<React.SetStateAction<ColumnWithCards[]>>;
 }
 
 const BoardContext = createContext<BoardContextType | null>(null);
@@ -306,6 +307,7 @@ export function BoardProvider({
         updateActionItem,
         deleteActionItem,
         refreshBoard,
+        setColumnsOptimistic: setColumns,
       }}
     >
       {children}

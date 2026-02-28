@@ -43,7 +43,7 @@ function DroppableColumn({
 }
 
 export function BoardColumns() {
-  const { columns, board, refreshBoard } = useBoardContext();
+  const { columns, board, setColumnsOptimistic } = useBoardContext();
   const supabase = createClient();
   const [activeCard, setActiveCard] = useState<CardWithVotes | null>(null);
 
@@ -98,23 +98,37 @@ export function BoardColumns() {
       const [moved] = cards.splice(oldIndex, 1);
       cards.splice(newIndex, 0, moved);
 
-      for (let i = 0; i < cards.length; i++) {
-        await supabase
-          .from("cards")
-          .update({ sort_order: i })
-          .eq("id", cards[i].id);
-      }
+      // Optimistic update — move card immediately in UI
+      setColumnsOptimistic((prev) =>
+        prev.map((col) => (col.id === sourceCol.id ? { ...col, cards } : col))
+      );
+
+      // Persist in background — realtime will confirm
+      Promise.all(
+        cards.map((card, i) =>
+          supabase.from("cards").update({ sort_order: i }).eq("id", card.id)
+        )
+      );
     } else {
-      await supabase
-        .from("cards")
-        .update({
-          column_id: targetCol.id,
-          sort_order: targetCol.cards.length,
+      const movedCard = { ...sourceCol.cards.find((c) => c.id === activeId)!, column_id: targetCol.id };
+      const newSourceCards = sourceCol.cards.filter((c) => c.id !== activeId);
+      const newTargetCards = [...targetCol.cards, movedCard];
+
+      // Optimistic update — move card immediately in UI
+      setColumnsOptimistic((prev) =>
+        prev.map((col) => {
+          if (col.id === sourceCol!.id) return { ...col, cards: newSourceCards };
+          if (col.id === targetCol!.id) return { ...col, cards: newTargetCards };
+          return col;
         })
+      );
+
+      // Persist in background — realtime will confirm
+      supabase
+        .from("cards")
+        .update({ column_id: targetCol.id, sort_order: targetCol.cards.length })
         .eq("id", activeId);
     }
-
-    await refreshBoard();
   };
 
   return (
