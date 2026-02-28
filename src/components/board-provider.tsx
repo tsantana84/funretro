@@ -41,6 +41,8 @@ interface BoardContextType {
   deleteActionItem: (id: string) => Promise<void>;
   refreshBoard: () => Promise<void>;
   setColumnsOptimistic: React.Dispatch<React.SetStateAction<ColumnWithCards[]>>;
+  groupCards: (sourceCardId: string, targetCardId: string) => Promise<void>;
+  resetGroups: () => Promise<void>;
 }
 
 const BoardContext = createContext<BoardContextType | null>(null);
@@ -218,6 +220,54 @@ export function BoardProvider({
     }
   };
 
+  const groupCards = async (sourceCardId: string, targetCardId: string) => {
+    const allCards = columns.flatMap((c) => c.cards);
+    const sourceCard = allCards.find((c) => c.id === sourceCardId);
+    const targetCard = allCards.find((c) => c.id === targetCardId);
+    if (!sourceCard || !targetCard) return;
+    if (sourceCard.cluster_id !== null && sourceCard.cluster_id === targetCard.cluster_id) return;
+
+    const newClusterId =
+      targetCard.cluster_id ?? sourceCard.cluster_id ?? crypto.randomUUID();
+
+    const idsToUpdate = allCards
+      .filter(
+        (c) =>
+          c.id === sourceCardId ||
+          (sourceCard.cluster_id && c.cluster_id === sourceCard.cluster_id)
+      )
+      .map((c) => c.id);
+    if (!targetCard.cluster_id) idsToUpdate.push(targetCardId);
+
+    const idSet = new Set(idsToUpdate);
+    setColumns((prev) =>
+      prev.map((col) => ({
+        ...col,
+        cards: col.cards.map((c) =>
+          idSet.has(c.id) ? { ...c, cluster_id: newClusterId } : c
+        ),
+      }))
+    );
+
+    await supabase
+      .from("cards")
+      .update({ cluster_id: newClusterId })
+      .in("id", idsToUpdate);
+  };
+
+  const resetGroups = async () => {
+    setColumns((prev) =>
+      prev.map((col) => ({
+        ...col,
+        cards: col.cards.map((c) => ({ ...c, cluster_id: null })),
+      }))
+    );
+    await supabase
+      .from("cards")
+      .update({ cluster_id: null })
+      .eq("board_id", board.id);
+  };
+
   const toggleVote = async (cardId: string) => {
     try {
       const existing = columns
@@ -324,6 +374,8 @@ export function BoardProvider({
         deleteActionItem,
         refreshBoard,
         setColumnsOptimistic: setColumns,
+        groupCards,
+        resetGroups,
       }}
     >
       {children}
