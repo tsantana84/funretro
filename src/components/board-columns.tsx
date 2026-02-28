@@ -72,6 +72,7 @@ export function BoardColumns() {
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveCard(null);
+    if (board.status === "closed") return;
     if (!over || active.id === over.id) return;
 
     const activeId = active.id as string;

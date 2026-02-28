@@ -117,7 +117,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
             {card.votes > 0 && card.votes}
           </Button>
 
-          {isOwner && !isEditing && (
+          {isOwner && !isEditing && board.status !== "closed" && (
             <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <Button
                 variant="ghost"
