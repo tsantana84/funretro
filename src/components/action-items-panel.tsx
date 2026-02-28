@@ -19,8 +19,96 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CheckSquare, Plus, Trash2 } from "lucide-react";
-import type { ActionItemStatus } from "@/lib/types/database";
+import { CheckSquare, Plus, Trash2, Calendar, User } from "lucide-react";
+import type { ActionItem, ActionItemStatus } from "@/lib/types/database";
+
+const STATUS_CONFIG: Record<ActionItemStatus, { label: string; color: string; bg: string }> = {
+  open: { label: "Open", color: "text-yellow-600", bg: "bg-yellow-500" },
+  in_progress: { label: "In Progress", color: "text-blue-600", bg: "bg-blue-500" },
+  done: { label: "Done", color: "text-green-600", bg: "bg-green-500" },
+};
+
+function ActionItemCard({
+  item,
+  participants,
+  onUpdate,
+  onDelete,
+}: {
+  item: ActionItem;
+  participants: { sessionId: string; name: string; avatar: string }[];
+  onUpdate: (id: string, updates: Partial<ActionItem>) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+}) {
+  const status = STATUS_CONFIG[item.status];
+
+  return (
+    <div className="rounded-lg border bg-card p-3 space-y-2.5">
+      {/* Top row: status badge + delete */}
+      <div className="flex items-center justify-between">
+        <Select
+          value={item.status}
+          onValueChange={(v) => onUpdate(item.id, { status: v as ActionItemStatus })}
+        >
+          <SelectTrigger className="h-6 w-auto gap-1.5 border-0 px-2 text-xs font-medium shadow-none">
+            <span className={`h-1.5 w-1.5 rounded-full ${status.bg}`} />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="open">Open</SelectItem>
+            <SelectItem value="in_progress">In Progress</SelectItem>
+            <SelectItem value="done">Done</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-6 w-6 text-muted-foreground hover:text-destructive"
+          onClick={() => onDelete(item.id)}
+        >
+          <Trash2 className="h-3 w-3" />
+        </Button>
+      </div>
+
+      {/* Action text */}
+      <p className="text-sm leading-relaxed">{item.text}</p>
+
+      {/* Bottom row: assignee + due date */}
+      <div className="flex items-center gap-2">
+        <Select
+          value={item.assignee || "unassigned"}
+          onValueChange={(v) =>
+            onUpdate(item.id, { assignee: v === "unassigned" ? "" : v })
+          }
+        >
+          <SelectTrigger className="h-7 flex-1 text-xs gap-1.5">
+            <User className="h-3 w-3 text-muted-foreground shrink-0" />
+            <SelectValue placeholder="Assign..." />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="unassigned">Unassigned</SelectItem>
+            {participants.map((p) => (
+              <SelectItem key={p.sessionId} value={p.name}>
+                {p.avatar} {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="relative flex-1">
+          <Calendar className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
+          <Input
+            type="date"
+            value={item.due_date ?? ""}
+            onChange={(e) =>
+              onUpdate(item.id, { due_date: e.target.value || null })
+            }
+            className="h-7 text-xs pl-7"
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function ActionItemsPanel() {
   const { actionItems, addActionItem, updateActionItem, deleteActionItem, participants } =
@@ -31,12 +119,6 @@ export function ActionItemsPanel() {
     if (!newText.trim()) return;
     await addActionItem(newText);
     setNewText("");
-  };
-
-  const statusColors: Record<ActionItemStatus, string> = {
-    open: "bg-yellow-500",
-    in_progress: "bg-blue-500",
-    done: "bg-green-500",
   };
 
   const openItems = actionItems.filter((i) => i.status !== "done");
@@ -61,6 +143,7 @@ export function ActionItemsPanel() {
         </SheetHeader>
 
         <div className="mt-4 space-y-4">
+          {/* Add new */}
           <div className="flex gap-2">
             <Input
               placeholder="New action item..."
@@ -79,75 +162,20 @@ export function ActionItemsPanel() {
             </p>
           )}
 
-          <div className="space-y-2">
+          {/* Open items */}
+          <div className="space-y-3">
             {openItems.map((item) => (
-              <div
+              <ActionItemCard
                 key={item.id}
-                className="flex items-start gap-2 p-2 rounded-lg border"
-              >
-                <span
-                  className={`mt-1 h-2 w-2 rounded-full shrink-0 ${statusColors[item.status]}`}
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm">{item.text}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Select
-                      value={item.assignee || "unassigned"}
-                      onValueChange={(v) =>
-                        updateActionItem(item.id, { assignee: v === "unassigned" ? "" : v })
-                      }
-                    >
-                      <SelectTrigger className="h-6 text-xs max-w-[130px]">
-                        <SelectValue placeholder="Assign..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="unassigned">Unassigned</SelectItem>
-                        {participants.map((p) => (
-                          <SelectItem key={p.sessionId} value={p.name}>
-                            {p.avatar} {p.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <Input
-                      type="date"
-                      value={item.due_date ?? ""}
-                      onChange={(e) =>
-                        updateActionItem(item.id, {
-                          due_date: e.target.value || null,
-                        })
-                      }
-                      className="h-6 text-xs max-w-[140px]"
-                    />
-                  </div>
-                </div>
-                <Select
-                  value={item.status}
-                  onValueChange={(v) =>
-                    updateActionItem(item.id, { status: v as ActionItemStatus })
-                  }
-                >
-                  <SelectTrigger className="h-7 w-[110px] text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="open">Open</SelectItem>
-                    <SelectItem value="in_progress">In Progress</SelectItem>
-                    <SelectItem value="done">Done</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 shrink-0 text-destructive"
-                  onClick={() => deleteActionItem(item.id)}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
-              </div>
+                item={item}
+                participants={participants}
+                onUpdate={updateActionItem}
+                onDelete={deleteActionItem}
+              />
             ))}
           </div>
 
+          {/* Completed items */}
           {doneItems.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
@@ -167,10 +195,10 @@ export function ActionItemsPanel() {
                 {doneItems.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-2 p-2 rounded-lg text-muted-foreground line-through"
+                    className="flex items-center gap-2 p-2 rounded-lg text-muted-foreground"
                   >
-                    <CheckSquare className="h-3 w-3 shrink-0" />
-                    <span className="text-sm flex-1">{item.text}</span>
+                    <CheckSquare className="h-3.5 w-3.5 shrink-0 text-green-500" />
+                    <span className="text-sm flex-1 line-through">{item.text}</span>
                     <Button
                       variant="ghost"
                       size="icon"
