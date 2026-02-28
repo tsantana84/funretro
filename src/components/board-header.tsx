@@ -89,7 +89,7 @@ export function BoardHeader() {
         <PresenceBar />
         <AISummaryPanel />
         <ActionItemsPanel />
-        {board.status === "discussing" && isFacilitator && (
+        {(board.status === "discussing" || board.status === "collecting") && isFacilitator && (
           <>
             <Button
               variant="ghost"

@@ -83,13 +83,29 @@ export function BoardColumns() {
     const activeId = active.id as string;
     const overId = over.id as string;
 
-    // In discussing phase, dropping onto a card = group merge (reorder is vote-sorted anyway)
+    // In discussing phase, any card drop = group merge (reorder is vote-sorted)
     if (board.status === "discussing") {
       const isCardDrop = columns.flatMap((c) => c.cards).some((c) => c.id === overId);
       if (isCardDrop && overId !== activeId) {
         await groupCards(activeId, overId);
       }
       return;
+    }
+
+    // In collecting phase, check if drop target is in the same column — if so, group instead of reorder
+    if (board.status === "collecting") {
+      const sourceCol = columns.find((c) => c.cards.some((card) => card.id === activeId));
+      const targetIsCard = columns.flatMap((c) => c.cards).some((c) => c.id === overId);
+      const targetCol = targetIsCard
+        ? columns.find((c) => c.cards.some((card) => card.id === overId))
+        : columns.find((c) => c.id === overId);
+      if (sourceCol && targetCol && sourceCol.id !== targetCol.id) {
+        // Cross-column: move card (existing behavior below)
+      } else if (targetIsCard && overId !== activeId) {
+        // Same column, drop onto card: group merge
+        await groupCards(activeId, overId);
+        return;
+      }
     }
 
     const sourceCol = columns.find((c) =>
@@ -184,7 +200,7 @@ export function BoardColumns() {
                     className="space-y-3 pr-1 overflow-y-auto"
                     style={{ maxHeight: "calc(100vh - 220px)" }}
                   >
-                    {board.status === "discussing"
+                    {(board.status === "discussing" || board.status === "collecting")
                       ? (() => {
                           const groupMap = new Map<string, CardWithVotes[]>();
                           const ungrouped: CardWithVotes[] = [];
