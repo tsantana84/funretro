@@ -18,6 +18,7 @@ import {
 import { useState } from "react";
 import { useBoardContext } from "@/components/board-provider";
 import { RetroCard } from "@/components/retro-card";
+import { CardGroup } from "@/components/card-group";
 import { AddCardForm } from "@/components/add-card-form";
 import { createClient } from "@/lib/supabase/client";
 import type { ColumnWithCards, CardWithVotes } from "@/lib/types/database";
@@ -44,7 +45,7 @@ function DroppableColumn({
 }
 
 export function BoardColumns() {
-  const { columns, board, setColumnsOptimistic } = useBoardContext();
+  const { columns, board, setColumnsOptimistic, groupCards } = useBoardContext();
   const supabase = createClient();
   const [activeCard, setActiveCard] = useState<CardWithVotes | null>(null);
 
@@ -81,6 +82,15 @@ export function BoardColumns() {
 
     const activeId = active.id as string;
     const overId = over.id as string;
+
+    // Merge drop: card dragged onto another card's merge droppable zone
+    if (overId.startsWith("merge:")) {
+      const targetCardId = overId.replace("merge:", "");
+      if (targetCardId !== activeId) {
+        await groupCards(activeId, targetCardId);
+      }
+      return;
+    }
 
     const sourceCol = columns.find((c) =>
       c.cards.some((card) => card.id === activeId)
@@ -174,9 +184,39 @@ export function BoardColumns() {
                     className="space-y-3 pr-1 overflow-y-auto"
                     style={{ maxHeight: "calc(100vh - 220px)" }}
                   >
-                    {cards.map((card) => (
-                      <RetroCard key={card.id} card={card} />
-                    ))}
+                    {board.status === "discussing"
+                      ? (() => {
+                          const groupMap = new Map<string, CardWithVotes[]>();
+                          const ungrouped: CardWithVotes[] = [];
+                          for (const card of cards) {
+                            if (card.cluster_id) {
+                              const g = groupMap.get(card.cluster_id) ?? [];
+                              g.push(card);
+                              groupMap.set(card.cluster_id, g);
+                            } else {
+                              ungrouped.push(card);
+                            }
+                          }
+                          const groups = Array.from(groupMap.values());
+                          return (
+                            <>
+                              {groups.map((groupedCards, i) => (
+                                <CardGroup
+                                  key={groupedCards[0].cluster_id!}
+                                  cards={groupedCards}
+                                  groupIndex={i + 1}
+                                  column={column}
+                                />
+                              ))}
+                              {ungrouped.map((card) => (
+                                <RetroCard key={card.id} card={card} />
+                              ))}
+                            </>
+                          );
+                        })()
+                      : cards.map((card) => (
+                          <RetroCard key={card.id} card={card} />
+                        ))}
                     <AddCardForm columnId={column.id} />
                   </div>
                 </SortableContext>
