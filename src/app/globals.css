@@ -139,3 +139,21 @@
 .animate-card-enter {
   animation: card-enter 0.2s ease-out;
 }
+
+/* Sticky note card */
+.sticky-note {
+  border-radius: 2px;
+  box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+.sticky-note-strip {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  filter: brightness(0.88);
+}
+
+.sticky-note-dragging {
+  box-shadow: 4px 8px 24px rgba(0, 0, 0, 0.28) !important;
+  z-index: 999;
+}
