@@ -199,6 +199,26 @@ export function playTimerEnd() {
   });
 }
 
+// Celebration — triumphant ascending fanfare (C5, E5, G5, C6)
+export function playCelebration() {
+  if (!isSoundEnabled()) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const t = ctx.currentTime + i * 0.15;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.3, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+    osc.start(t);
+    osc.stop(t + 0.35);
+  });
+}
+
 // Timer warning — soft beep at 30s
 export function playTimerWarning() {
   if (!isSoundEnabled()) return;

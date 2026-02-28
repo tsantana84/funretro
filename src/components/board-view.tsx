@@ -4,6 +4,7 @@ import { useBoardContext } from "@/components/board-provider";
 import { BoardHeader } from "@/components/board-header";
 import { BoardColumns } from "@/components/board-columns";
 import { FacilitatorBar } from "@/components/facilitator-bar";
+import { RetroCelebration } from "@/components/retro-celebration";
 
 export function BoardView() {
   const { displayName, isFacilitator } = useBoardContext();
@@ -17,6 +18,7 @@ export function BoardView() {
         <BoardColumns />
       </div>
       {isFacilitator && <FacilitatorBar />}
+      <RetroCelebration />
     </div>
   );
 }
