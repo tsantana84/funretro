@@ -231,16 +231,18 @@ export function BoardProvider({
     const newClusterId =
       targetCard.cluster_id ?? sourceCard.cluster_id ?? crypto.randomUUID();
 
-    const idsToUpdate = allCards
-      .filter(
-        (c) =>
-          c.id === sourceCardId ||
-          (sourceCard.cluster_id && c.cluster_id === sourceCard.cluster_id)
-      )
-      .map((c) => c.id);
-    if (!targetCard.cluster_id) idsToUpdate.push(targetCardId);
+    const idSet = new Set(
+      allCards
+        .filter(
+          (c) =>
+            c.id === sourceCardId ||
+            (sourceCard.cluster_id && c.cluster_id === sourceCard.cluster_id)
+        )
+        .map((c) => c.id)
+    );
+    if (!targetCard.cluster_id) idSet.add(targetCardId);
 
-    const idSet = new Set(idsToUpdate);
+    const prevColumns = columns;
     setColumns((prev) =>
       prev.map((col) => ({
         ...col,
@@ -254,14 +256,17 @@ export function BoardProvider({
       const { error } = await supabase
         .from("cards")
         .update({ cluster_id: newClusterId })
-        .in("id", idsToUpdate);
+        .in("id", Array.from(idSet));
       if (error) throw error;
     } catch {
+      setColumns(prevColumns);
       toast.error("Failed to group cards");
     }
   };
 
   const resetGroups = async () => {
+    if (!isFacilitator) return;
+    const prevColumns = columns;
     setColumns((prev) =>
       prev.map((col) => ({
         ...col,
@@ -275,6 +280,7 @@ export function BoardProvider({
         .eq("board_id", board.id);
       if (error) throw error;
     } catch {
+      setColumns(prevColumns);
       toast.error("Failed to reset groups");
     }
   };
