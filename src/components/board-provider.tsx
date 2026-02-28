@@ -363,6 +363,7 @@ export function BoardProvider({
     try {
       const { error } = await supabase.from("action_items").delete().eq("id", id);
       if (error) throw error;
+      setActionItems((prev) => prev.filter((item) => item.id !== id));
     } catch {
       toast.error("Failed to delete action item");
     }
