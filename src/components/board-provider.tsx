@@ -225,6 +225,7 @@ export function BoardProvider({
     const sourceCard = allCards.find((c) => c.id === sourceCardId);
     const targetCard = allCards.find((c) => c.id === targetCardId);
     if (!sourceCard || !targetCard) return;
+    if (sourceCardId === targetCardId) return;
     if (sourceCard.cluster_id !== null && sourceCard.cluster_id === targetCard.cluster_id) return;
 
     const newClusterId =
@@ -249,10 +250,15 @@ export function BoardProvider({
       }))
     );
 
-    await supabase
-      .from("cards")
-      .update({ cluster_id: newClusterId })
-      .in("id", idsToUpdate);
+    try {
+      const { error } = await supabase
+        .from("cards")
+        .update({ cluster_id: newClusterId })
+        .in("id", idsToUpdate);
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to group cards");
+    }
   };
 
   const resetGroups = async () => {
@@ -262,10 +268,15 @@ export function BoardProvider({
         cards: col.cards.map((c) => ({ ...c, cluster_id: null })),
       }))
     );
-    await supabase
-      .from("cards")
-      .update({ cluster_id: null })
-      .eq("board_id", board.id);
+    try {
+      const { error } = await supabase
+        .from("cards")
+        .update({ cluster_id: null })
+        .eq("board_id", board.id);
+      if (error) throw error;
+    } catch {
+      toast.error("Failed to reset groups");
+    }
   };
 
   const toggleVote = async (cardId: string) => {
