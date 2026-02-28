@@ -10,6 +10,7 @@ import { useBoardContext } from "@/components/board-provider";
 import type { CardWithVotes } from "@/lib/types/database";
 import { cn } from "@/lib/utils";
 import { getUserColor, getCardRotation } from "@/lib/card-style";
+import { EmojiPicker } from "@/components/emoji-picker";
 
 interface RetroCardProps {
   card: CardWithVotes;
@@ -84,12 +85,15 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
           {...(!isEditing ? listeners : {})}
         >
           {isEditing ? (
-            <Textarea
-              value={editText}
-              onChange={(e) => setEditText(e.target.value)}
-              className="min-h-[60px] text-sm bg-transparent border-gray-400/60 resize-none focus-visible:ring-0"
-              autoFocus
-            />
+            <div className="space-y-1">
+              <Textarea
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                className="min-h-[60px] text-sm bg-transparent border-gray-400/60 resize-none focus-visible:ring-0"
+                autoFocus
+              />
+              <EmojiPicker onSelect={(emoji) => setEditText((prev) => prev + emoji)} />
+            </div>
           ) : (
             <p className="text-sm text-gray-900 whitespace-pre-wrap min-h-[40px] leading-relaxed select-none">
               {card.text}
