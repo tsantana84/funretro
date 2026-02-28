@@ -28,7 +28,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
 
   const { setNodeRef: setMergeRef, isOver: isMergeOver } = useDroppable({
     id: `merge:${card.id}`,
-    disabled: board.status !== "discussing",
+    disabled: board.status !== "discussing" || isDragOverlay,
   });
 
   const style = {
@@ -164,8 +164,8 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
           )}
         </div>
 
-        {/* Merge droppable overlay — discussing phase only */}
-        {board.status === "discussing" && (
+        {/* Merge droppable overlay — discussing phase only, not on drag overlay */}
+        {board.status === "discussing" && !isDragOverlay && (
           <div
             ref={setMergeRef}
             className={cn(
