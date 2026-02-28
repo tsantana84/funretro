@@ -32,7 +32,7 @@ export function CreateBoardForm({ templates }: { templates: BoardTemplate[] }) {
   };
 
   return (
-    <Card>
+    <Card className="glass-card">
       <CardHeader>
         <CardTitle>Create a new retrospective</CardTitle>
       </CardHeader>
@@ -69,7 +69,7 @@ export function CreateBoardForm({ templates }: { templates: BoardTemplate[] }) {
 
           <Button
             type="submit"
-            className="w-full"
+            className="w-full gradient-btn"
             size="lg"
             disabled={columns.length === 0 || isSubmitting}
           >

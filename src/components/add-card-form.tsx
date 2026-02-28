@@ -23,7 +23,7 @@ export function AddCardForm({ columnId }: AddCardFormProps) {
     return (
       <Button
         variant="ghost"
-        className="w-full justify-start text-muted-foreground"
+        className="w-full justify-start text-muted-foreground border-dashed border-2"
         onClick={() => setIsOpen(true)}
       >
         <Plus className="h-4 w-4 mr-1" /> Add card
@@ -38,7 +38,7 @@ export function AddCardForm({ columnId }: AddCardFormProps) {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="glass-card p-3 space-y-2">
       <Textarea
         placeholder="Type your thought..."
         value={text}

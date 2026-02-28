@@ -88,9 +88,9 @@ export function BoardHeader() {
   };
 
   return (
-    <div className="border-b px-4 py-2 flex items-center justify-between gap-4 bg-background">
+    <div className="glass border-b px-4 py-2 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
-        <h1 className="font-semibold text-lg truncate">{board.title}</h1>
+        <h1 className="font-semibold text-lg truncate gradient-text">{board.title}</h1>
         <Badge variant="outline" className="gap-1">
           <span className={`h-2 w-2 rounded-full ${STATUS_COLORS[board.status]}`} />
           {STATUS_LABELS[board.status]}

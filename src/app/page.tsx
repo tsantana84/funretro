@@ -10,11 +10,11 @@ export default async function HomePage() {
     .order("name");
 
   return (
-    <div className="container max-w-2xl mx-auto py-12 px-4">
+    <div className="container max-w-2xl mx-auto py-12 px-4 animate-fade-up">
       <div className="text-center mb-8">
-        <h1 className="text-4xl font-bold mb-2">FunRetro</h1>
+        <h1 className="text-4xl font-bold mb-2 gradient-text">FunRetro</h1>
         <p className="text-muted-foreground text-lg">
-          Create a retrospective board for your team
+          Run better retrospectives with your team
         </p>
       </div>
       <CreateBoardForm templates={templates ?? []} />

@@ -16,11 +16,11 @@ export function PresenceBar() {
       <span className="text-sm text-muted-foreground mr-1">
         {participants.length} online
       </span>
-      <span className="h-2 w-2 rounded-full bg-green-500 mr-2" />
+      <span className="h-2 w-2 rounded-full bg-green-500 shadow-[0_0_6px_#22c55e] mr-2" />
       {participants.slice(0, 8).map((p) => (
         <Tooltip key={p.sessionId}>
           <TooltipTrigger asChild>
-            <Avatar className="h-7 w-7 border">
+            <Avatar className="h-8 w-8 border transition-transform hover:scale-110">
               <AvatarFallback className="text-sm">{p.avatar}</AvatarFallback>
             </Avatar>
           </TooltipTrigger>

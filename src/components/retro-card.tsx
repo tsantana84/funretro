@@ -53,7 +53,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
     >
       <div
         className={cn(
-          "sticky-note group",
+          "sticky-note group rounded-xl",
           isBlurred && "blur-sm hover:blur-none",
           isDragOverlay && "sticky-note-dragging"
         )}
@@ -66,7 +66,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
         }}
       >
         {/* Adhesive strip — NOT a drag handle */}
-        <div className="sticky-note-strip" style={{ backgroundColor: bgColor }}>
+        <div className="sticky-note-strip rounded-t-xl" style={{ backgroundColor: bgColor }}>
           <div className="flex items-center gap-1.5 px-3 py-1.5">
             <span className="text-sm">{isAnonymous ? "🙈" : card.author_avatar}</span>
             <span className={`text-xs font-medium truncate ${isAnonymous ? "text-gray-500" : "text-gray-700"}`}>
@@ -78,7 +78,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
         {/* Card body — drag handle */}
         <div
           className={cn(
-            "px-3 pt-2 pb-1",
+            "px-3 pt-2 pb-1 transition-shadow hover:shadow-lg",
             !isEditing && "cursor-grab active:cursor-grabbing"
           )}
           {...(!isEditing ? listeners : {})}

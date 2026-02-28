@@ -67,8 +67,8 @@ export function JoinDialog({ boardSlug }: JoinDialogProps) {
                   key={avatar}
                   type="button"
                   className={cn(
-                    "text-2xl p-2 rounded-lg transition-all hover:bg-muted",
-                    selectedAvatar === avatar && "bg-primary/20 ring-2 ring-primary"
+                    "h-12 w-12 text-2xl rounded-lg transition-all hover:glass-card hover:scale-105",
+                    selectedAvatar === avatar && "bg-primary/20 ring-2 ring-primary glow-sm"
                   )}
                   onClick={() => setSelectedAvatar(avatar)}
                 >
@@ -88,7 +88,7 @@ export function JoinDialog({ boardSlug }: JoinDialogProps) {
           </div>
 
           <Button
-            className="w-full"
+            className="w-full gradient-btn"
             size="lg"
             onClick={handleJoin}
             disabled={!name.trim() || !selectedAvatar}

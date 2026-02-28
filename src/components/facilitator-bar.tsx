@@ -30,7 +30,7 @@ export function FacilitatorBar() {
   const nextPhase = PHASE_ORDER[currentPhaseIndex + 1];
 
   return (
-    <div className="border-t bg-muted/50 px-4 py-2 flex items-center justify-between gap-4">
+    <div className="glass border-t px-4 py-2 flex items-center justify-between gap-4">
       <div className="flex items-center gap-4">
         <span className="text-sm font-medium text-muted-foreground">
           Facilitator Controls
@@ -89,7 +89,7 @@ export function FacilitatorBar() {
       </div>
 
       {nextPhase && (
-        <Button onClick={() => updateBoardStatus(nextPhase)} className="gap-1">
+        <Button onClick={() => updateBoardStatus(nextPhase)} className="gradient-btn gap-1">
           Move to {PHASE_LABELS[nextPhase]}
           <ChevronRight className="h-4 w-4" />
         </Button>

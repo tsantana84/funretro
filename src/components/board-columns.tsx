@@ -178,7 +178,7 @@ export function BoardColumns() {
               key={column.id}
               className="flex-1 min-w-[280px] sm:min-w-[300px] max-w-[400px] flex flex-col"
             >
-              <div className="flex items-center gap-2 mb-3 px-1">
+              <div className="flex items-center gap-2 mb-3 glass rounded-xl px-3 py-2">
                 <span className="text-lg">{column.icon}</span>
                 <h2
                   className="font-semibold"
@@ -186,7 +186,7 @@ export function BoardColumns() {
                 >
                   {column.title}
                 </h2>
-                <span className="text-xs text-muted-foreground ml-auto">
+                <span className="text-xs font-medium ml-auto bg-primary/10 text-primary rounded-full px-2 py-0.5">
                   {column.cards.length} cards
                 </span>
               </div>

@@ -9,15 +9,16 @@ export function Header() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="glass border-b border-white/10">
       <div className="container flex h-14 items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-bold text-xl">
-          <RotateCcw className="h-6 w-6 text-primary" />
-          FunRetro
+          <RotateCcw className="h-6 w-6 text-indigo-500" />
+          <span className="gradient-text">FunRetro</span>
         </Link>
         <Button
           variant="ghost"
           size="icon"
+          className="rounded-full hover:bg-white/10 transition-colors"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           <Sun className="h-5 w-5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
