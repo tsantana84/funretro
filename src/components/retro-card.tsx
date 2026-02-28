@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useDroppable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
@@ -25,11 +24,6 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: card.id });
-
-  const { setNodeRef: setMergeRef, isOver: isMergeOver } = useDroppable({
-    id: `merge:${card.id}`,
-    disabled: board.status !== "discussing" || isDragOverlay,
-  });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -164,16 +158,7 @@ export function RetroCard({ card, isDragOverlay = false }: RetroCardProps) {
           )}
         </div>
 
-        {/* Merge droppable overlay — discussing phase only, not on drag overlay */}
-        {board.status === "discussing" && !isDragOverlay && (
-          <div
-            ref={setMergeRef}
-            className={cn(
-              "absolute inset-0 rounded-sm pointer-events-none transition-all duration-150",
-              isMergeOver && "ring-2 ring-inset ring-primary bg-primary/10"
-            )}
-          />
-        )}
+
       </div>
     </div>
   );

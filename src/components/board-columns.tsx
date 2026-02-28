@@ -83,11 +83,11 @@ export function BoardColumns() {
     const activeId = active.id as string;
     const overId = over.id as string;
 
-    // Merge drop: card dragged onto another card's merge droppable zone
-    if (overId.startsWith("merge:")) {
-      const targetCardId = overId.replace("merge:", "");
-      if (targetCardId !== activeId) {
-        await groupCards(activeId, targetCardId);
+    // In discussing phase, dropping onto a card = group merge (reorder is vote-sorted anyway)
+    if (board.status === "discussing") {
+      const isCardDrop = columns.flatMap((c) => c.cards).some((c) => c.id === overId);
+      if (isCardDrop && overId !== activeId) {
+        await groupCards(activeId, overId);
       }
       return;
     }
