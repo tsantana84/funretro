@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -25,28 +25,51 @@ const RING_STROKE = 3;
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
+function computeTimeLeft(settings: {
+  timerDurationSeconds: number;
+  timerStartedAt: string | null;
+  timerRunning: boolean;
+}): number {
+  if (!settings.timerRunning || !settings.timerStartedAt) {
+    // Not running — if startedAt exists, show frozen time; otherwise full duration
+    if (settings.timerStartedAt) {
+      const elapsed = Math.floor(
+        (Date.now() - new Date(settings.timerStartedAt).getTime()) / 1000
+      );
+      return Math.max(0, settings.timerDurationSeconds - elapsed);
+    }
+    return settings.timerDurationSeconds;
+  }
+  const elapsed = Math.floor(
+    (Date.now() - new Date(settings.timerStartedAt).getTime()) / 1000
+  );
+  return Math.max(0, settings.timerDurationSeconds - elapsed);
+}
+
 export function Timer() {
   const { board, isFacilitator, updateBoardSettings } = useBoardContext();
   const totalDuration = board.settings.timerDurationSeconds;
-  const [timeLeft, setTimeLeft] = useState(totalDuration);
-  const [isRunning, setIsRunning] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const isRunning = board.settings.timerRunning;
+
+  const [timeLeft, setTimeLeft] = useState(() => computeTimeLeft(board.settings));
   const didPlayEndRef = useRef(false);
   const didPlayWarningRef = useRef(false);
 
+  // Recompute when board settings change (realtime updates)
   useEffect(() => {
-    if (isRunning && timeLeft > 0) {
-      intervalRef.current = setInterval(() => {
-        setTimeLeft((t) => t - 1);
-      }, 1000);
-    } else {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    }
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [isRunning, timeLeft]);
+    setTimeLeft(computeTimeLeft(board.settings));
+  }, [board.settings.timerStartedAt, board.settings.timerRunning, board.settings.timerDurationSeconds]);
 
+  // Tick every second when running
+  useEffect(() => {
+    if (!isRunning) return;
+    const interval = setInterval(() => {
+      setTimeLeft(computeTimeLeft(board.settings));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isRunning, board.settings]);
+
+  // Sound effects
   useEffect(() => {
     if (timeLeft === 30 && isRunning && !didPlayWarningRef.current) {
       didPlayWarningRef.current = true;
@@ -57,26 +80,37 @@ export function Timer() {
         didPlayEndRef.current = true;
         playTimerEnd();
       }
-      setIsRunning(false);
+      // Auto-stop when timer hits 0
+      if (isFacilitator) {
+        updateBoardSettings({ timerRunning: false });
+      }
     }
-    if (timeLeft > 30) {
-      didPlayWarningRef.current = false;
-    }
-    if (timeLeft > 0) {
-      didPlayEndRef.current = false;
-    }
-  }, [timeLeft, isRunning]);
+    if (timeLeft > 30) didPlayWarningRef.current = false;
+    if (timeLeft > 0) didPlayEndRef.current = false;
+  }, [timeLeft, isRunning, isFacilitator, updateBoardSettings]);
 
-  const reset = useCallback(() => {
-    setTimeLeft(totalDuration);
-    setIsRunning(false);
-  }, [totalDuration]);
+  const handlePlayPause = () => {
+    if (isRunning) {
+      // Pause — freeze the elapsed time by updating startedAt to reflect remaining time
+      updateBoardSettings({
+        timerRunning: false,
+        timerStartedAt: new Date(Date.now() - (totalDuration - timeLeft) * 1000).toISOString(),
+      });
+    } else {
+      // Play — set startedAt so remaining time = current timeLeft
+      updateBoardSettings({
+        timerRunning: true,
+        timerStartedAt: new Date(Date.now() - (totalDuration - timeLeft) * 1000).toISOString(),
+      });
+    }
+  };
 
-  // Reset timer when duration setting changes
-  useEffect(() => {
-    setTimeLeft(totalDuration);
-    setIsRunning(false);
-  }, [totalDuration]);
+  const handleReset = () => {
+    updateBoardSettings({
+      timerRunning: false,
+      timerStartedAt: null,
+    });
+  };
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -128,7 +162,7 @@ export function Timer() {
             variant="ghost"
             size="icon"
             className="h-7 w-7"
-            onClick={() => setIsRunning(!isRunning)}
+            onClick={handlePlayPause}
           >
             {isRunning ? (
               <Pause className="h-4 w-4" />
@@ -140,14 +174,18 @@ export function Timer() {
             variant="ghost"
             size="icon"
             className="h-7 w-7"
-            onClick={reset}
+            onClick={handleReset}
           >
             <RotateCcw className="h-3 w-3" />
           </Button>
           <Select
             value={String(totalDuration)}
             onValueChange={(v) =>
-              updateBoardSettings({ timerDurationSeconds: Number(v) })
+              updateBoardSettings({
+                timerDurationSeconds: Number(v),
+                timerRunning: false,
+                timerStartedAt: null,
+              })
             }
           >
             <SelectTrigger className="h-7 w-[70px] text-xs">

@@ -7,6 +7,8 @@ export interface BoardSettings {
   timerDurationSeconds: number;
   cardsBlurred: boolean;
   votingLocked: boolean;
+  timerStartedAt: string | null;
+  timerRunning: boolean;
 }
 
 export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
@@ -15,6 +17,8 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   timerDurationSeconds: 300,
   cardsBlurred: false,
   votingLocked: false,
+  timerStartedAt: null,
+  timerRunning: false,
 };
 
 export interface Board {
