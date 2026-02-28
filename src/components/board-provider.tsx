@@ -207,6 +207,10 @@ export function BoardProvider({
     try {
       const { error } = await supabase.from("cards").delete().eq("id", cardId);
       if (error) throw error;
+      // Optimistic: remove immediately — realtime DELETE events require REPLICA IDENTITY FULL to filter
+      setColumns((prev) =>
+        prev.map((col) => ({ ...col, cards: col.cards.filter((c) => c.id !== cardId) }))
+      );
       toast.success("Card deleted");
       playCardDeleted();
     } catch {
