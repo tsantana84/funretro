@@ -17,6 +17,7 @@ import { ActionItemsPanel } from "@/components/action-items-panel";
 import { Share2, Download, Volume2, VolumeX, Layers, RotateCcw } from "lucide-react";
 import { exportAsMarkdown, exportAsJson, downloadFile } from "@/lib/export";
 import { useSoundEnabled } from "@/lib/sounds";
+import { toast } from "sonner";
 
 const STATUS_LABELS: Record<string, string> = {
   draft: "Draft",
@@ -42,12 +43,15 @@ export function BoardHeader() {
   const handleAiGroup = async () => {
     setIsGrouping(true);
     try {
-      await fetch("/api/ai/cluster", {
+      const res = await fetch("/api/ai/cluster", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ boardId: board.id }),
       });
+      if (!res.ok) throw new Error(`AI grouping failed: ${res.status}`);
       await refreshBoard();
+    } catch {
+      toast.error("Failed to group cards");
     } finally {
       setIsGrouping(false);
     }
