@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useBoardContext } from "@/components/board-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { PresenceBar } from "@/components/presence-bar";
 import { Timer } from "@/components/timer";
 import { AISummaryPanel } from "@/components/ai-summary-panel";
 import { ActionItemsPanel } from "@/components/action-items-panel";
-import { Share2, Download, Volume2, VolumeX } from "lucide-react";
+import { Share2, Download, Volume2, VolumeX, Layers, RotateCcw } from "lucide-react";
 import { exportAsMarkdown, exportAsJson, downloadFile } from "@/lib/export";
 import { useSoundEnabled } from "@/lib/sounds";
 
@@ -34,8 +35,23 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function BoardHeader() {
-  const { board, columns, actionItems } = useBoardContext();
+  const { board, columns, actionItems, isFacilitator, refreshBoard, resetGroups } = useBoardContext();
   const [soundEnabled, toggleSound] = useSoundEnabled();
+  const [isGrouping, setIsGrouping] = useState(false);
+
+  const handleAiGroup = async () => {
+    setIsGrouping(true);
+    try {
+      await fetch("/api/ai/cluster", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ boardId: board.id }),
+      });
+      await refreshBoard();
+    } finally {
+      setIsGrouping(false);
+    }
+  };
 
   const copyLink = () => {
     navigator.clipboard.writeText(window.location.origin + `/board/${board.slug}`);
@@ -69,6 +85,29 @@ export function BoardHeader() {
         <PresenceBar />
         <AISummaryPanel />
         <ActionItemsPanel />
+        {board.status === "discussing" && isFacilitator && (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-xs h-8"
+              onClick={handleAiGroup}
+              disabled={isGrouping}
+            >
+              <Layers className="h-3 w-3" />
+              {isGrouping ? "Grouping…" : "✨ Group"}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5 text-xs h-8"
+              onClick={resetGroups}
+            >
+              <RotateCcw className="h-3 w-3" />
+              Reset groups
+            </Button>
+          </>
+        )}
         <Button variant="ghost" size="icon" onClick={toggleSound} title={soundEnabled ? "Mute sounds" : "Unmute sounds"}>
           {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
         </Button>
