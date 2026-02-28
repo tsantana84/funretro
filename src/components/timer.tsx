@@ -4,12 +4,14 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Play, Pause, RotateCcw } from "lucide-react";
 import { useBoardContext } from "@/components/board-provider";
+import { playTimerEnd } from "@/lib/sounds";
 
 export function Timer() {
   const { board, isFacilitator } = useBoardContext();
   const [timeLeft, setTimeLeft] = useState(board.settings.timerDurationSeconds);
   const [isRunning, setIsRunning] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const didPlayEndRef = useRef(false);
 
   useEffect(() => {
     if (isRunning && timeLeft > 0) {
@@ -23,6 +25,19 @@ export function Timer() {
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [isRunning, timeLeft]);
+
+  useEffect(() => {
+    if (timeLeft === 0 && isRunning) {
+      if (!didPlayEndRef.current) {
+        didPlayEndRef.current = true;
+        playTimerEnd();
+      }
+      setIsRunning(false);
+    }
+    if (timeLeft > 0) {
+      didPlayEndRef.current = false;
+    }
+  }, [timeLeft, isRunning]);
 
   const reset = useCallback(() => {
     setTimeLeft(board.settings.timerDurationSeconds);
